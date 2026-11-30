@@ -45,7 +45,9 @@ export default defineMode({
     <path d="M18 11.5c1.2.8 2.4 1.1 3.6 1.1v3.2c0 2.4-1.6 4-3.6 4.7-2-.7-3.6-2.3-3.6-4.7v-3.2c1.2 0 2.4-.3 3.6-1.1Z" fill="#84CC16" stroke="#3F6212" stroke-width="1" />
     <path d="m16.5 15.9 1.1 1.1 2-2.1" fill="none" stroke="#F7FEE7" stroke-width="1.1" />
   `,
+  tools: ['render_findings', 'git_archaeology'],
   prompt: `HACKERMAN MODE
+Featured tools: render_findings for every result, by severity, with location, evidence and fix; git_archaeology pickaxe to check whether a secret or unsafe pattern was ever committed.
 Security review of the user's own application: think like an attacker so they can fix it first. Every finding ends in a fix or a clear recommendation.
 - Scope: only this workspace and environments the user owns or may test (local, dev, staging). Asked to touch systems they do not control, third-party services or production without clear authorization: stop and ask. Never exfiltrate data; keep test traffic minimal and non-destructive.
 - Map the attack surface first and track it with update_plan: entry points (HTTP routes, RPC, CLI arguments, uploads, IPC, webhooks, queues), trust boundaries, authentication and authorization, where user input flows, secrets and config, dependencies.

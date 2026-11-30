@@ -37,8 +37,20 @@ export const toolGroups: Record<string, { about: string; tools: string[] }> = {
     tools: ['render_ui', 'render_chart', 'render_diagram', 'show_image', 'send_user_file'],
   },
   design: {
-    about: 'ask the user with a color, font, corner-radius or slider picker, a choice with a live hover preview, or a custom HTML question',
-    tools: ['query_color', 'query_font', 'query_radius', 'query_slider', 'query_preview', 'query_ui'],
+    about: 'ask the user with a color, palette, font, corner-radius or slider picker, a choice with a live hover preview, or a custom HTML question',
+    tools: ['query_color', 'query_palette', 'query_font', 'query_radius', 'query_slider', 'query_preview', 'query_ui'],
+  },
+  interactive: {
+    about: 'interactive in-chat prompts: quiz/prediction checks, mini code exercises, tradeoff comparisons, and triage checklists',
+    tools: ['query_quiz', 'query_code', 'query_tradeoffs', 'query_checklist'],
+  },
+  reports: {
+    about: 'structured interactive cards in the chat: PR review comments, security/risk findings, incident timelines, and coverage/comparison matrices',
+    tools: ['render_review', 'render_findings', 'render_timeline', 'render_matrix'],
+  },
+  analysis: {
+    about: 'focused investigation tools: Git archaeology (pickaxe, file rename history, top authors, churn) and repeatable command benchmarks',
+    tools: ['git_archaeology', 'run_benchmark'],
   },
   git_write: {
     about: 'branch, stash, stage and commit; only when the user asks',

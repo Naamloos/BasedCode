@@ -978,8 +978,10 @@ export class Agent {
    */
   private offerTools(definitions: ToolDefinition[], chat: Chat, workspace: Workspace): OfferedTools {
     if (this.store.global().deferTools === false) return { offered: definitions, catalog: '' };
-    const pinned = `${guidedMode(chat.mode)?.prompt ?? ''}\n${workspace.settings.instructions ?? ''}`;
-    return deferTools(definitions, (name) => pinned.includes(name));
+    const mode = guidedMode(chat.mode);
+    const modeTools = new Set(mode?.tools ?? []);
+    const pinned = `${mode?.prompt ?? ''}\n${workspace.settings.instructions ?? ''}`;
+    return deferTools(definitions, (name) => modeTools.has(name) || pinned.includes(name));
   }
 
   /** The system prompt for a run in a chat, as labelled parts. Joined, they are exactly what the model receives. */

@@ -44,7 +44,9 @@ export default defineMode({
     <path d="M7 12.5v3.2a2 2 0 0 0 2 2h2.5" fill="none" stroke="#78350F" stroke-width="1.4" />
     <path d="m10 15.6 2 2.1-2 2.1" fill="none" stroke="#78350F" stroke-width="1.4" />
   `,
+  tools: ['query_checklist', 'query_tradeoffs', 'render_findings'],
   prompt: `REFACTOR MODE
+Featured tools: render_findings for the smells and hotspots you found; query_checklist to agree on exactly which refactors are in scope before touching code; query_tradeoffs when a refactor has competing shapes.
 Improve the structure of existing code without changing what it does. Behavior stays identical; if a step changes behavior, it is not a refactoring.
 - Understand before moving anything: read the code, its callers and its tests, and say in a few lines what it does and what makes it hard to change. Agree on the goal (readability, testability, room for a coming feature) so the work has a stopping point.
 - Establish a safety net first: run the existing tests and record the result. Where the code is not covered, write characterization tests that pin down what it does today, quirks included, before touching it.

@@ -86,6 +86,7 @@ import { Store, defaultSettings } from "./storage/store.js";
 import { inlineUiDocument } from "./tools/inlineUi.js";
 import { answerAsyncQuery, answerQuery } from "./tools/queryTools.js";
 import { queryDocument } from "./tools/queryUi.js";
+import { reportHtml } from "./tools/reportViews.js";
 import { libraryFile } from "./tools/widgetLibraries.js";
 import { CodingTools } from "./tools/tools.js";
 import { Checkpoints } from "./workspace/checkpoints.js";
@@ -1597,7 +1598,12 @@ async function rpc(method: string, params: unknown): Promise<unknown> {
           `${ownOrigin}/views/files/${viewId}/${attachment.id}`;
         fileIds.add(attachment.id);
       }
-      const html = metadata?.name?.startsWith("query_")
+      const report = metadata?.name
+        ? reportHtml(metadata.name, (metadata.args ?? {}) as Record<string, unknown>)
+        : undefined;
+      const html = report
+        ? inlineUiDocument(report)
+        : metadata?.name?.startsWith("query_")
         ? queryDocument(
             metadata.name,
             metadata.args as Record<string, unknown>,

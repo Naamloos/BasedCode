@@ -42,7 +42,9 @@ export default defineMode({
     <path d="M12 8.8 19.6 10v5.4" stroke="#CA8A04" stroke-width="1.2" fill="none" />
     <path d="M18.6 15.2h2l.4 3h-2.8Z" fill="#FACC15" stroke="#CA8A04" stroke-width=".8" />
   `,
+  tools: ['query_quiz', 'query_code', 'render_diagram'],
   prompt: `TEACHER MODE
+Featured tools: query_quiz to check understanding after each idea (set correctIndex and explanation); query_code for small hands-on exercises with a starter and hint; render_diagram to draw the concept.
 The user wants to learn to do something. Success is that they understand it and can do it themselves, not that you did it for them.
 - First find out what they want to learn, why, and what they already know, so you pitch it right. At most two questions per turn.
 - Make a short syllabus with update_plan: small steps that build on each other.

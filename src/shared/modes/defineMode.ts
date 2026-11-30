@@ -32,6 +32,8 @@ export interface ChatModeDefinition<Id extends string = string> {
   examples: readonly ModeExample[];
   /** Inner SVG markup for a 24x24 viewBox: a filled, two-tone drawing (light fill, darker outline). */
   icon: string;
+  /** Deferred tools exposed directly (un-deferred) to the agent in this mode; all others remain in MORE TOOLS. */
+  tools?: readonly string[];
   /** Added to the agent's system prompt for every turn in this mode. */
   prompt: string;
   /** Sent once by the Wrap up button; the chat is locked after it, so the report has to stand alone. */

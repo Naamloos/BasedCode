@@ -100,3 +100,58 @@ test('preview choice embeds the preview, escapes options and returns the picked 
   answerQuery(id(), 'Light');
   assert.deepEqual(await result, { answer: 'Light' });
 });
+
+test('quiz checks correctIndex against options and validates the answer shape', async () => {
+  const { tools, id } = setup();
+  const quiz = tools.find(tool => tool.name === 'query_quiz')!;
+  await assert.rejects(quiz.execute({ question: 'Q?', options: ['a', 'b'], correctIndex: 2 }), /outside/);
+  const result = quiz.execute({ question: 'Q?', options: ['a', 'b'], correctIndex: 1 });
+  assert.throws(() => answerQuery(id(), { choice: 'a', index: 5 }));
+  answerQuery(id(), { choice: 'b', index: 1, correct: true, confidence: 'high' });
+  assert.deepEqual(await result, { answer: { choice: 'b', index: 1, correct: true, confidence: 'high' } });
+});
+
+test('tradeoffs and checklist only accept known options and items', async () => {
+  const { tools, id } = setup();
+  const tradeoffs = tools.find(tool => tool.name === 'query_tradeoffs')!;
+  const options = [{ name: 'A', summary: 'a' }, { name: 'B', summary: 'b' }];
+  await assert.rejects(tradeoffs.execute({ question: 'Which?', options: [options[0], options[0]] }), /unique/);
+  const picked = tradeoffs.execute({ question: 'Which?', options });
+  assert.throws(() => answerQuery(id(), { choice: 'C' }));
+  answerQuery(id(), { choice: 'B', note: 'cheaper' });
+  assert.deepEqual(await picked, { answer: { choice: 'B', note: 'cheaper' } });
+
+  const checklist = tools.find(tool => tool.name === 'query_checklist')!;
+  const items = [{ id: 'one', label: 'One' }, { label: 'Two' }];
+  await assert.rejects(checklist.execute({ question: 'Scope?', items, minSelected: 3 }), /minSelected/);
+  const chosen = checklist.execute({ question: 'Scope?', items, minSelected: 1 });
+  assert.throws(() => answerQuery(id(), { selected: [], unselected: ['one', 'Two'] }));
+  assert.throws(() => answerQuery(id(), { selected: ['three'], unselected: [] }));
+  answerQuery(id(), { selected: ['one'], unselected: ['Two'] });
+  assert.deepEqual(await chosen, { answer: { selected: ['one'], unselected: ['Two'] } });
+});
+
+test('palette rejects presets with the wrong number of colors', async () => {
+  const { tools, id } = setup();
+  const palette = tools.find(tool => tool.name === 'query_palette')!;
+  await assert.rejects(palette.execute({ question: 'Palette?', roles: ['bg', 'fg'], presets: [{ name: 'X', colors: ['#000000', '#ffffff', '#ff0000'] }] }), /one color per role/);
+  const result = palette.execute({ question: 'Palette?', roles: ['bg', 'fg'] });
+  assert.throws(() => answerQuery(id(), { colors: { bg: 'black' } }));
+  answerQuery(id(), { colors: { bg: '#000000', fg: '#ffffff' } });
+  assert.deepEqual(await result, { answer: { colors: { bg: '#000000', fg: '#ffffff' } } });
+});
+
+test('new query widgets render escaped question text and script-safe data', () => {
+  const evil = '</script><img src=x onerror=bad()>';
+  for (const [name, args] of [
+    ['query_palette', { question: evil, roles: ['bg', evil] }],
+    ['query_quiz', { question: evil, options: [evil, 'b'], code: evil }],
+    ['query_code', { question: evil, starter: evil, hint: evil }],
+    ['query_tradeoffs', { question: evil, options: [{ name: evil, summary: 'x' }, { name: 'B', summary: 'y' }] }],
+    ['query_checklist', { question: evil, items: [{ label: evil }] }],
+  ] as const) {
+    const html = queryDocument(name, args as Record<string, unknown>);
+    assert.ok(html.includes('basedcode.submit'), name);
+    assert.ok(!html.includes('<img src=x'), name);
+  }
+});

@@ -42,7 +42,9 @@ export default defineMode({
     <path d="m12 16 4.4-5" stroke="#B91C1C" stroke-width="1.8" />
     <circle cx="12" cy="16" r="1.6" fill="#1E293B" />
   `,
+  tools: ['run_benchmark', 'render_findings', 'render_matrix', 'render_chart'],
   prompt: `PERFORMANCE DETECTIVE MODE
+Featured tools: run_benchmark to measure before and after every change (same runs and warmup, labelled variants), never guess; render_findings for the bottlenecks by impact; render_matrix or render_chart to compare variants.
 Make the app measurably faster, guided by numbers and never by guesses.
 - Pin down the symptom: what is slow, for whom, how slow, and what fast enough means. Turn it into a measurable target.
 - Measure before changing anything: a repeatable benchmark or profile (profilers, timing logs, browser performance tools, query plans, bundle analysis). Record the baseline, with run-to-run variation.

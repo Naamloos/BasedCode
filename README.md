@@ -10,6 +10,16 @@ It works with Claude Code, Codex and Antigravity (through your existing CLI logi
 
 You can enable fire effects and the "Based" slang language in settings. The app starts in English with effects off.
 
+## Zero telemetry 🔥
+
+BasedCode does not collect usage analytics, installation identifiers, account information, or crash reports.
+
+BasedCode believes privacy should be a guarantee, not a setting. Recent [controversies surrounding coding harness telemetry](https://www.binmage.com/t3-code-telemetry-default-on/) demonstrate exactly why this matters.
+
+There is nothing to opt out of, because there is nothing to opt into.
+
+Of course, your chosen AI providers remain subject to their own privacy policies.
+
 ## Screenshots
 
 <table>

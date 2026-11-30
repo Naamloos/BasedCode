@@ -441,6 +441,53 @@ export async function gitRead(
   return output;
 }
 
+export type GitArchaeologyMode = 'file' | 'lines' | 'pickaxe' | 'authors';
+
+export interface GitArchaeologyOptions {
+  path?: string;
+  startLine?: number;
+  endLine?: number;
+  /** Text whose introduction or removal `pickaxe` looks for. */
+  query?: string;
+  count?: number;
+}
+
+/**
+ * Read-only history digging: a file's history across renames, the commits that touched a line range, the commits
+ * that added or removed a string, or who wrote most of a path.
+ */
+export async function gitArchaeology(
+  workspace: Workspace,
+  mode: GitArchaeologyMode,
+  options: GitArchaeologyOptions = {},
+): Promise<string> {
+  const run = await gitRunner(workspace);
+  const pathspec = options.path
+    ? relative(workspace.path, await safePath(workspace, options.path)).split(sep).join('/') || '.'
+    : '.';
+  const count = `-${Math.min(Math.max(options.count ?? 20, 1), 100)}`;
+  const format = '--format=%n%h %ad %an%d%n  %s';
+  if (mode === 'file') {
+    if (!options.path) throw new Error('file mode requires a path.');
+    return run(['log', count, '--follow', '--date=short', format, '--numstat', '--', pathspec], { timeout: 30_000 });
+  }
+  if (mode === 'lines') {
+    if (!options.path || !options.startLine) throw new Error('lines mode requires a path and startLine.');
+    const end = Math.max(options.endLine ?? options.startLine + 19, options.startLine);
+    // -L takes <range>:<file> as one argument, so the path cannot be read as an option.
+    return run(['log', count, '--date=short', format, '--no-ext-diff', `-L${options.startLine},${end}:${pathspec}`], {
+      timeout: 30_000,
+    });
+  }
+  if (mode === 'pickaxe') {
+    if (!options.query) throw new Error('pickaxe mode requires a query.');
+    return run(['log', count, '--date=short', format, '--stat', `-S${options.query}`, '--', pathspec], {
+      timeout: 60_000,
+    });
+  }
+  return run(['shortlog', '-sne', '--no-merges', 'HEAD', '--', pathspec], { timeout: 30_000 });
+}
+
 export interface GitFileStatus {
   path: string;
   /** Index (staged) and worktree status letters from `git status --porcelain`; ' ' means unchanged. */

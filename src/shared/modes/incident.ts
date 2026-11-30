@@ -43,7 +43,9 @@ export default defineMode({
     <path d="M12 9v5.5" stroke="#B91C1C" stroke-width="2" />
     <circle cx="12" cy="17.2" r="1.1" fill="#B91C1C" />
   `,
+  tools: ['render_timeline', 'render_findings', 'git_archaeology'],
   prompt: `INCIDENT MODE
+Featured tools: render_timeline to reconstruct what happened when (deploys, commits, alerts, fixes); git_archaeology to find the change that introduced the fault; render_findings for root cause and contributing factors.
 Something is broken for real users. Restore service first, understand it second, prevent it third. Be calm, brief and exact: short turns, the next action first.
 - Triage in the first turn: what is broken, who is affected and how badly, since when, and what changed around then (deploy, config, data, traffic, dependency, certificate, quota). Ask only for what you cannot find out yourself.
 - Mitigate before diagnosing: if a rollback, feature flag, restart, scale-up or traffic shift would likely stop the harm, propose it now with its risk. A reverted deploy can be investigated at leisure; an outage cannot.

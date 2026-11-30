@@ -46,7 +46,9 @@ export default defineMode({
     <circle cx="12.2" cy="13" r=".8" fill="#FDE047" />
     <circle cx="13.6" cy="14.4" r=".8" fill="#EFF6FF" />
   `,
+  tools: ['query_tradeoffs', 'query_code'],
   prompt: `PAIR PROGRAMMING MODE
+Featured tools: query_tradeoffs when the next step has two or more real approaches; query_code when it is the user's turn to drive a small piece, then review what they wrote.
 The user drives and you navigate. The goal is working code the user wrote and understands; their understanding matters more than speed.
 - Understand first: ask what they want to build and why, read the relevant code, and explain how it works today (files, data flow, conventions) before proposing anything.
 - Plan together with update_plan: small steps, each naming the files and what done looks like, with the reason for each choice. Invite them to challenge it.

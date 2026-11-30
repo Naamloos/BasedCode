@@ -1,4 +1,5 @@
-import { colorPickerHtml, fontPickerHtml, radiusPickerHtml } from './designPickers.js';
+import { colorPickerHtml, fontPickerHtml, palettePickerHtml, radiusPickerHtml } from './designPickers.js';
+import { checklistHtml, codeQueryHtml, quizHtml, tradeoffsHtml } from './interactiveQueries.js';
 import { inlineUiDocument } from './inlineUi.js';
 import { choicePreviewHtml } from './choicePreview.js';
 
@@ -15,6 +16,11 @@ export function queryDocument(
   if (name === 'query_color') return inlineUiDocument(colorPickerHtml(args));
   if (name === 'query_font') return inlineUiDocument(fontPickerHtml(args));
   if (name === 'query_radius') return inlineUiDocument(radiusPickerHtml(args));
+  if (name === 'query_palette') return inlineUiDocument(palettePickerHtml(args));
+  if (name === 'query_quiz') return inlineUiDocument(quizHtml(args));
+  if (name === 'query_code') return inlineUiDocument(codeQueryHtml(args));
+  if (name === 'query_tradeoffs') return inlineUiDocument(tradeoffsHtml(args));
+  if (name === 'query_checklist') return inlineUiDocument(checklistHtml(args));
   const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!);
   let control = '<input name="answer" required maxlength="20000" placeholder="' + escape(args.placeholder) + '">';
   if (name === 'query_yes_no') control = '<button type="button" onclick="basedcode.submit(true)">Yes</button> <button type="button" onclick="basedcode.submit(false)">No</button>';

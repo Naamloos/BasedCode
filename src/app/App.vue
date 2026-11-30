@@ -887,7 +887,7 @@ function hasMcpUi(message: Message): boolean {
     tool?.result?.app || legacyMcpResources(tool?.result?.result).length,
   );
 }
-const standaloneTools = new Set(['artifact_create', 'artifact_update', 'render_ui', 'show_image', 'send_user_file', 'render_chart', 'render_diagram', 'query_async', 'query_text', 'query_yes_no', 'query_choice', 'query_slider', 'query_color', 'query_font', 'query_radius', 'query_preview', 'query_ui']);
+const standaloneTools = new Set(['artifact_create', 'artifact_update', 'render_ui', 'show_image', 'send_user_file', 'render_chart', 'render_diagram', 'query_async', 'query_text', 'query_yes_no', 'query_choice', 'query_slider', 'query_color', 'query_font', 'query_radius', 'query_preview', 'query_ui', 'query_palette', 'query_quiz', 'query_code', 'query_tradeoffs', 'query_checklist', 'render_review', 'render_findings', 'render_timeline', 'render_matrix']);
 /** Bookkeeping tools shown as one line instead of a tool card. Failed calls keep their card so the error shows. */
 const noteTools = new Set(['set_chat_title', 'update_plan']);
 function toolNote(message: Message): string | undefined {

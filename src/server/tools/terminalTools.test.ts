@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
 import type { DefineTool, ToolContext, ToolServices } from './definitions.js';
-import { createTerminalTools } from './terminalTools.js';
+import { benchmarkStats, createTerminalTools } from './terminalTools.js';
 
 test('SearXNG searches only the configured instance after approval', async (t) => {
   let instance = 'http://localhost:8080/searxng/';
@@ -53,4 +53,11 @@ test('SearXNG searches only the configured instance after approval', async (t) =
   instance = '';
   await assert.rejects(search.execute({ query: 'a&b' }), /Configure a SearXNG instance/);
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test('benchmarkStats reports min, median, mean, max and population stddev', () => {
+  assert.deepEqual(benchmarkStats([30, 10, 20, 40]), {
+    runs: 4, minMs: 10, medianMs: 25, meanMs: 25, maxMs: 40, stddevMs: 11.2,
+  });
+  assert.deepEqual(benchmarkStats([5]), { runs: 1, minMs: 5, medianMs: 5, meanMs: 5, maxMs: 5, stddevMs: 0 });
 });

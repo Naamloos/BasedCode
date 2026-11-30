@@ -132,6 +132,97 @@ export function createQueryTools(context: ToolContext, definition: DefineTool): 
     definition('query_radius', 'Ask the user how rounded corners should be, with an in-chat slider, presets and a live preview on a card, button and input. Returns a number of pixels (0-48) or "pill".',
       { question, value: z.number().int().min(0).max(48).optional().describe('Initial radius in pixels.') },
       async (_args, progress) => wait(value => z.union([z.literal('pill'), z.number().int().min(0).max(48)]).parse(value), progress)),
+    definition('query_palette', 'Ask the user to pick a full color palette in one go: one color per role (e.g. background, surface, text, accent), with optional presets and a live preview with contrast ratio. Returns {colors: {role: hex}, preset?: name}; preset is set when the user kept a preset unchanged.',
+      {
+        question,
+        roles: z.array(z.string().min(1).max(40)).min(2).max(8).optional().describe('Color roles, in order. Defaults to background, surface, text, accent. The preview reads role 1 as background, 2 surface, 3 text, 4 accent.'),
+        presets: z.array(z.object({
+          name: z.string().min(1).max(60),
+          colors: z.array(z.string().regex(hexColorPattern)).min(2).max(8).describe('One hex color per role, in role order.'),
+        })).max(8).optional(),
+      },
+      async ({ roles, presets }, progress) => {
+        const count = roles?.length ?? 4;
+        if (presets?.some((preset) => preset.colors.length !== count)) throw new Error('Each preset needs exactly one color per role.');
+        return wait(value => z.object({
+          colors: z.record(z.string(), z.string().regex(hexColorPattern)),
+          preset: z.string().max(60).optional(),
+        }).parse(value), progress);
+      }),
+    definition('query_quiz', 'Quiz the user with a multiple choice question, optionally about a code snippet. With correctIndex the widget reveals right/wrong and your explanation before the user continues; with askConfidence it also asks how sure they were. Returns {choice, index, correct?, confidence?}. Use it to check understanding, not to make decisions (use query_choice for that).',
+      {
+        question,
+        options: z.array(z.string().min(1).max(500)).min(2).max(8),
+        code: z.string().max(8000).optional().describe('Snippet shown above the options.'),
+        language: z.string().max(40).optional(),
+        correctIndex: z.number().int().min(0).max(7).optional().describe('Zero-based index of the right answer. Omit for opinion questions.'),
+        explanation: z.string().max(2000).optional().describe('Shown after the answer is checked.'),
+        askConfidence: z.boolean().optional(),
+      },
+      async ({ options, correctIndex }, progress) => {
+        if (correctIndex !== undefined && correctIndex >= options.length) throw new Error('correctIndex is outside the options.');
+        return wait(value => z.object({
+          choice: z.string(),
+          index: z.number().int().min(0).max(options.length - 1),
+          correct: z.boolean().optional(),
+          confidence: z.enum(['low', 'medium', 'high']).optional(),
+        }).parse(value), progress);
+      }),
+    definition('query_code', 'Ask the user to write or fix code in an in-chat editor (monospace, Tab indents, optional starter code, reset and a hint they can reveal). Returns {code, usedHint}. Good for exercises, kata and "you try it" moments; review what they wrote before moving on.',
+      {
+        question,
+        starter: z.string().max(20000).optional().describe('Code the editor starts with, e.g. a broken function to fix.'),
+        language: z.string().max(40).optional(),
+        hint: z.string().max(2000).optional(),
+        placeholder: z.string().max(200).optional(),
+      },
+      async (_args, progress) => wait(value => z.object({ code: z.string().min(1).max(50000), usedHint: z.boolean() }).parse(value), progress)),
+    definition('query_tradeoffs', 'Let the user pick between approaches shown as side-by-side cards with summary, pros, cons, effort, risk and an optional recommended badge, plus an optional note. Returns {choice, note?} with the chosen option name. Use it for design and architecture decisions instead of a wall of text.',
+      {
+        question,
+        options: z.array(z.object({
+          name: z.string().min(1).max(80),
+          summary: z.string().min(1).max(500),
+          pros: z.array(z.string().min(1).max(200)).max(6).optional(),
+          cons: z.array(z.string().min(1).max(200)).max(6).optional(),
+          effort: z.enum(['low', 'medium', 'high']).optional(),
+          risk: z.enum(['low', 'medium', 'high']).optional(),
+          recommended: z.boolean().optional(),
+        })).min(2).max(5),
+        allowNote: z.boolean().optional().describe('Show a free-text note field. Default true.'),
+      },
+      async ({ options }, progress) => {
+        const names = options.map((option) => option.name);
+        if (new Set(names).size !== names.length) throw new Error('Option names must be unique.');
+        return wait(value => z.object({
+          choice: z.string().refine((choice) => names.includes(choice), 'Unknown option.'),
+          note: z.string().max(1000).optional(),
+        }).parse(value), progress);
+      }),
+    definition('query_checklist', 'Ask the user to confirm a set of items with checkboxes (scope of a change, steps to run, findings to fix, files to migrate). Each item can carry a detail line and a tag. Returns {selected, unselected, note?} as item ids (or labels when no id).',
+      {
+        question,
+        items: z.array(z.object({
+          id: z.string().min(1).max(100).optional(),
+          label: z.string().min(1).max(300),
+          detail: z.string().max(500).optional(),
+          tag: z.string().max(40).optional().describe('Short label such as "high", "breaking" or a file area.'),
+          checked: z.boolean().optional().describe('Initially checked. Default true.'),
+        })).min(1).max(40),
+        minSelected: z.number().int().min(0).max(40).optional(),
+        allowNote: z.boolean().optional().describe('Show a free-text note field. Default true.'),
+      },
+      async ({ items, minSelected = 0 }, progress) => {
+        const keys = items.map((item) => item.id ?? item.label);
+        if (new Set(keys).size !== keys.length) throw new Error('Item ids (or labels) must be unique.');
+        if (minSelected > items.length) throw new Error('minSelected is larger than the number of items.');
+        const key = z.string().refine((value) => keys.includes(value), 'Unknown item.');
+        return wait(value => z.object({
+          selected: z.array(key).min(minSelected),
+          unselected: z.array(key),
+          note: z.string().max(1000).optional(),
+        }).parse(value), progress);
+      }),
     definition('query_ui', 'Show a custom sandboxed HTML/CSS/JS query and wait for a JSON result. Call basedcode.submit(value) from your JavaScript function after user interaction. No network access. The view becomes inactive after submission.',
       { title: z.string().min(1).max(120), html: z.string().min(1).max(200000), libraries: librariesField, files: filesField },
       async (_args, progress) => wait(value => {

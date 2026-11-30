@@ -2,6 +2,7 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { z } from 'zod';
 import {
+  gitArchaeology,
   gitBranch,
   gitCommit,
   gitRead,
@@ -39,6 +40,22 @@ export function createGitTools(
       },
       async ({ operation, ...options }) =>
         (await gitRead(workspace, operation, options)).trimEnd() || '(no output)',
+    ),
+    definition(
+      'git_archaeology',
+      'Dig through history (read-only): file = a file\'s commits across renames with lines added/removed; lines = the commits that changed a line range, with their patches; pickaxe = commits that added or removed a string (when did this appear or vanish?); authors = who committed most to a path. Large output is cut.',
+      {
+        mode: z.enum(['file', 'lines', 'pickaxe', 'authors']),
+        path: z.string().optional().describe('File or directory. Required for file and lines.'),
+        startLine: z.number().int().min(1).optional().describe('lines: first line, 1-based.'),
+        endLine: z.number().int().min(1).optional().describe('lines: last line, inclusive (default startLine + 19).'),
+        query: z.string().min(1).max(200).optional().describe('pickaxe: exact text to search for.'),
+        count: z.number().int().min(1).max(100).optional().describe('Commits (default 20).'),
+      },
+      async ({ mode, ...options }) => {
+        const output = (await gitArchaeology(workspace, mode, options)).trim();
+        return output.length > 30_000 ? `${output.slice(0, 30_000)}\n[output truncated]` : output || '(no history)';
+      },
     ),
     definition(
       'git_branch',

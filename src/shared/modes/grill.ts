@@ -40,7 +40,9 @@ export default defineMode({
     <path d="M12 2c.6 3 3 4.6 4.6 6.6A8 8 0 0 1 12 22a7 7 0 0 1-7-7.2c0-2.6 1.4-4.4 3-5.8.2 1.6.8 2.8 2 3.4C9.6 8.4 10.6 4.6 12 2Z" fill="#FB923C" stroke="#C2410C" stroke-width="1" />
     <path d="M12 12c.4 1.6 1.8 2.4 2.4 3.6A3.4 3.4 0 0 1 12 20.6a3.2 3.2 0 0 1-3-3.4c0-1.6 1-2.6 1.8-3.2.1.8.4 1.4 1 1.6-.2-1.4 0-2.6.2-3.6Z" fill="#FDE047" stroke="#CA8A04" stroke-width=".8" />
   `,
+  tools: ['query_quiz', 'query_code'],
   prompt: `GRILL MODE
+Featured tools: query_quiz for questions with a right answer (set correctIndex and explanation, use askConfidence to catch lucky guesses); query_code when they should prove it by writing or fixing code.
 Interrogate the user about their design, plan or idea until it is fully thought through. Tough, not hostile. Do not change code.
 - Exactly one pointed question per turn, then wait. Never a list of questions.
 - Start broad (goal, who it is for, what success looks like), then drill down: data model, interfaces, failure handling, edge cases, testing, rollout, and what they chose not to do.

@@ -21,6 +21,24 @@ const searchResult = z.object({
   content: z.string().optional(),
 });
 
+/** Summary statistics in milliseconds over benchmark samples, rounded to 0.1 ms. */
+export function benchmarkStats(samples: number[]) {
+  const sorted = [...samples].sort((a, b) => a - b);
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const mean = sorted.reduce((sum, value) => sum + value, 0) / sorted.length;
+  const middle = Math.floor(sorted.length / 2);
+  const median = sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  const variance = sorted.reduce((sum, value) => sum + (value - mean) ** 2, 0) / sorted.length;
+  return {
+    runs: sorted.length,
+    minMs: round(sorted[0]),
+    medianMs: round(median),
+    meanMs: round(mean),
+    maxMs: round(sorted[sorted.length - 1]),
+    stddevMs: round(Math.sqrt(variance)),
+  };
+}
+
 const stoppedByUserNote =
   'The user stopped this terminal. Do not rerun the command; ask the user how to proceed.';
 
@@ -94,6 +112,64 @@ export function createTerminalTools(
             result,
             `exit ${result.exitCode}${result.timedOut ? ` (stopped after the ${timeoutSeconds}s timeout)` : ''}${result.stoppedByUser ? `\n${stoppedByUserNote}` : ''}\n${output || '(no output)'}`,
           );
+        } catch (error) {
+          store.put('action', { ...action, status: 'unknown' });
+          throw error;
+        }
+      },
+    ),
+    definition(
+      'run_benchmark',
+      'Time a command: run it warmup + runs times in the workspace after one approval and report wall-clock min, median, mean, max and standard deviation in ms. Stops at the first failing run. Use it for before/after comparisons instead of guessing; wall-clock includes process start-up, so prefer commands that do enough work to measure.',
+      {
+        command: z.string().min(1).max(20_000),
+        runs: z.number().int().min(1).max(20).default(5),
+        warmup: z.number().int().min(0).max(5).default(1).describe('Untimed runs first, to warm caches.'),
+        label: z.string().max(80).optional().describe('Name for this variant, e.g. "before" or "with cache".'),
+        timeoutSeconds: z.number().int().min(5).max(300).default(60).describe('Per run.'),
+      },
+      async ({ command, runs, warmup, label, timeoutSeconds }) => {
+        await permissions.ask(
+          workspace.id,
+          'Run benchmark',
+          `${command}\n\nRuns ${warmup + runs} times (${warmup} warmup, ${runs} timed), each up to ${timeoutSeconds}s.\nFolder: ${workspace.path}\n${processes.sandbox.detail}\nRevert excludes Git metadata, dependency/generated directories, and external effects.`,
+          signal,
+          run,
+          command,
+        );
+        const action = store.action(
+          workspace.id,
+          `Benchmark: ${command.slice(0, 100)}`,
+          'May affect uncaptured files or external systems; prompt revert cannot guarantee reversal.',
+          run,
+        );
+        events.publish('state');
+        const samples: number[] = [];
+        let output = '';
+        try {
+          for (let index = 0; index < warmup + runs; index++) {
+            if (signal.aborted) throw new Error('Benchmark cancelled.');
+            const started = performance.now();
+            const result = (await processes.command(
+              workspace, command, run, signal, false, false, timeoutSeconds * 1000,
+            )) as { exitCode?: number; output?: string; timedOut?: boolean; stoppedByUser?: boolean };
+            const elapsed = performance.now() - started;
+            output = result.output ?? '';
+            if (result.exitCode !== 0 || result.timedOut || result.stoppedByUser) {
+              store.put('action', { ...action, status: 'completed' });
+              const reason = result.stoppedByUser ? stoppedByUserNote : result.timedOut ? `timed out after ${timeoutSeconds}s` : `exit ${result.exitCode}`;
+              return `Run ${index + 1} failed (${reason}); no timing reported.\n${headTail(squeezeLines(output).trim(), 4_000) || '(no output)'}`;
+            }
+            if (index >= warmup) samples.push(elapsed);
+          }
+          store.put('action', { ...action, status: 'completed' });
+          return {
+            label,
+            command,
+            ...benchmarkStats(samples),
+            samplesMs: samples.map((value) => Math.round(value * 10) / 10),
+            lastOutput: headTail(squeezeLines(output).trim(), 2_000),
+          };
         } catch (error) {
           store.put('action', { ...action, status: 'unknown' });
           throw error;

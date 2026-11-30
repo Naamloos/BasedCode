@@ -3,7 +3,16 @@ import test from 'node:test';
 import { z } from 'zod';
 import type { ToolDefinition } from './definitions.js';
 import { inputSchema } from './definitions.js';
+import { guidedModes } from '../../shared/chatModes.js';
 import { deferTools, toolGroups } from './deferred.js';
+
+test('every featured mode tool is a deferred tool, so pinning it changes what is offered', () => {
+  const deferred = new Set(Object.values(toolGroups).flatMap((group) => group.tools));
+  for (const mode of guidedModes) {
+    assert.ok(mode.tools?.length, `${mode.id} features no tools`);
+    for (const name of mode.tools ?? []) assert.ok(deferred.has(name), `${mode.id}: ${name}`);
+  }
+});
 
 function fake(name: string, calls: unknown[] = []): ToolDefinition {
   const shape = { path: z.string() };

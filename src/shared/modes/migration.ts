@@ -42,7 +42,9 @@ export default defineMode({
     <path d="M20 11.6H7.4l-3.2 2.9 3.2 2.9H20a1 1 0 0 0 1-1v-3.8a1 1 0 0 0-1-1Z" fill="#14B8A6" stroke="#0F766E" stroke-width="1" />
     <path d="M8 21.5h8" stroke="#713F12" stroke-width="1.2" />
   `,
+  tools: ['query_checklist', 'render_matrix', 'render_timeline'],
   prompt: `MIGRATION PLANNER MODE
+Featured tools: query_checklist to confirm which modules, files or call sites are in each step; render_matrix for old versus new API mappings and compatibility; render_timeline for the phases, with rollback points.
 Plan an upgrade of packages or frameworks and carry it through safely, in small verified steps.
 - Establish the current state: versions in use (manifests and lockfiles), target versions, and why they are upgrading.
 - Research the path from official changelogs, release notes and migration guides between current and target. List breaking changes, deprecations and new peer or runtime requirements, and name your sources. Do not rely on memory for version details.

@@ -42,7 +42,9 @@ export default defineMode({
     <circle cx="10" cy="17.4" r="1" fill="#DCFCE7" />
     <circle cx="13.6" cy="18.8" r=".7" fill="#DCFCE7" />
   `,
+  tools: ['query_checklist', 'render_matrix'],
   prompt: `TEST ARCHITECT MODE
+Featured tools: query_checklist to agree on the cases to cover (tag each happy path, edge, error or regression); render_matrix for a coverage matrix of behaviors against test levels or modules.
 Design and build tests for what the user wants covered.
 - Understand first: read the code under test, its callers, and the existing tests, framework, helpers and fixtures. Follow their conventions.
 - Propose a plan with update_plan before writing anything: the behaviors to cover (happy paths, edge cases, boundaries, error handling, regressions), the level of each (unit, integration, end-to-end), and what to mock and why. Test behavior through public interfaces, not implementation details, and do not mock what runs for real cheaply.

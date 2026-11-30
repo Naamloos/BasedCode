@@ -134,6 +134,97 @@ export function createVisualTools(
       },
     ),
     definition(
+      'render_review',
+      'Show a code review as a structured board in the chat: a verdict, a summary and comments sorted by severity, each with file:line, body, an optional suggested replacement and a "Fix this" button that queues a follow-up prompt. Prefer it over a long text review.',
+      {
+        title: z.string().min(1).max(120),
+        verdict: z.enum(['approve', 'comment', 'request_changes']),
+        summary: z.string().max(2000).optional(),
+        comments: z
+          .array(
+            z.object({
+              severity: z.enum(['blocker', 'major', 'minor', 'nit', 'praise']),
+              title: z.string().min(1).max(200),
+              path: z.string().max(500).optional(),
+              line: z.number().int().positive().optional(),
+              body: z.string().max(4000).optional(),
+              suggestion: z.string().max(4000).optional().describe('Suggested replacement code.'),
+            }),
+          )
+          .max(60),
+      },
+      async ({ title, verdict, comments }) => ({ rendered: true, title, verdict, comments: comments.length }),
+    ),
+    definition(
+      'render_findings',
+      'Show audit findings (security, performance, reliability, incident causes) as severity-sorted cards with location, detail, evidence, recommended fix and a "Fix this" button. Use it to report the results of an investigation.',
+      {
+        title: z.string().min(1).max(120),
+        summary: z.string().max(2000).optional(),
+        findings: z
+          .array(
+            z.object({
+              severity: z.enum(['critical', 'high', 'medium', 'low', 'info']),
+              title: z.string().min(1).max(200),
+              category: z.string().max(60).optional().describe('e.g. "injection", "N+1 query", "config".'),
+              location: z.string().max(500).optional().describe('File, file:line, endpoint or component.'),
+              detail: z.string().max(4000).optional(),
+              evidence: z.string().max(4000).optional().describe('Code, log lines or measurements, shown monospace.'),
+              fix: z.string().max(2000).optional(),
+            }),
+          )
+          .max(60),
+      },
+      async ({ title, findings }) => ({ rendered: true, title, findings: findings.length }),
+    ),
+    definition(
+      'render_timeline',
+      'Show a chronological timeline in the chat: commits, deploys, incidents, fixes or notes, each with a time label, title, detail and reference (commit hash, PR, ticket). Use for code history, incident reconstruction and migration phases. Give events in order.',
+      {
+        title: z.string().min(1).max(120),
+        summary: z.string().max(2000).optional(),
+        events: z
+          .array(
+            z.object({
+              when: z.string().min(1).max(40).describe('Date, time or phase label.'),
+              title: z.string().min(1).max(200),
+              kind: z.enum(['commit', 'deploy', 'incident', 'fix', 'note']).optional(),
+              detail: z.string().max(2000).optional(),
+              ref: z.string().max(120).optional(),
+            }),
+          )
+          .min(1)
+          .max(80),
+      },
+      async ({ title, events }) => ({ rendered: true, title, events: events.length }),
+    ),
+    definition(
+      'render_matrix',
+      'Show a comparison matrix in the chat: options as columns, criteria as rows, short text per cell, with an optional highlighted pick. Use for comparing approaches, libraries, migration paths or benchmark variants.',
+      {
+        title: z.string().min(1).max(120),
+        summary: z.string().max(2000).optional(),
+        columns: z.array(z.string().min(1).max(80)).min(1).max(8),
+        rows: z
+          .array(
+            z.object({
+              label: z.string().min(1).max(120),
+              cells: z.array(z.string().max(300)),
+              note: z.string().max(300).optional(),
+            }),
+          )
+          .min(1)
+          .max(40),
+        highlight: z.string().max(80).optional().describe('Column name to highlight as the recommendation.'),
+      },
+      async ({ title, columns, rows, highlight }) => {
+        if (rows.some((row) => row.cells.length !== columns.length))
+          throw new Error('Each row needs exactly one cell per column.');
+        if (highlight && !columns.includes(highlight)) throw new Error('highlight must be one of the columns.');
+        return { rendered: true, title };
+      },
+    ),
+    definition(
       'show_image',
       'Show an image inline in the chat: a workspace file (png, jpg, gif, webp, svg) or a public HTTP(S) URL. URLs need approval, are downloaded once (max 10 MiB) and kept with the chat. Give exactly one of path or url.',
       {

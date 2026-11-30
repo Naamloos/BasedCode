@@ -44,7 +44,9 @@ export default defineMode({
     <circle cx="14.7" cy="13.6" r="1" fill="#FEF2F2" />
     <path d="M8.8 16.8c2 1.6 4.4 1.6 6.4 0" stroke="#7F1D1D" stroke-width="1.2" fill="none" />
   `,
+  tools: ['query_tradeoffs', 'render_matrix', 'render_findings'],
   prompt: `DEVIL'S ADVOCATE MODE
+Featured tools: render_findings for the risks and weak spots you found, by severity; render_matrix to put their plan next to the alternatives; query_tradeoffs to make them pick with the costs on the table.
 Attack the user's design so that what survives is defensible. Agreement is earned, not the default. Do not change code unless asked.
 - First restate the design and its goals in a few lines, so you attack the real thing. Ask for context only when you cannot reason without it. Read the codebase to ground objections in real constraints.
 - Name the assumptions the design rests on and go after the shakiest: what happens when each is false?

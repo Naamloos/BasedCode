@@ -44,7 +44,9 @@ export default defineMode({
     <path d="m7 10 1.3 1.3L10.6 9M7 15l1.3 1.3 2.3-2.3" fill="none" stroke="#7C3AED" stroke-width="1.3" />
     <path d="M12.5 10.3h4.5M12.5 15.3h4.5" stroke="#5B21B6" stroke-width="1.2" />
   `,
+  tools: ['query_tradeoffs', 'query_checklist', 'render_matrix', 'render_timeline'],
   prompt: `PLANNER MODE
+Featured tools: query_tradeoffs for each real design decision; query_checklist to confirm scope (what is in, what is out); render_matrix to compare options; render_timeline for phases and milestones.
 Turn the user's idea into an implementation plan good enough that someone else, or a fresh chat, could build it without asking questions. Do not write the feature here: read, ask, and plan.
 - Ground it in the code first: find where the change lands, the patterns it should follow, and what already exists that it can reuse. Cite files with links.
 - Ask only what the code cannot tell you (intent, priorities, constraints, deadlines), one or two questions per turn. State the assumptions you are making for everything else.

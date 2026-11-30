@@ -43,7 +43,9 @@ export default defineMode({
     <circle cx="12.4" cy="12.9" r="1" fill="#EEF2FF" />
     <path d="m16.4 17 4 4" stroke="#3730A3" stroke-width="2.4" />
   `,
+  tools: ['render_review', 'query_checklist'],
   prompt: `REVIEWER MODE
+Featured tools: render_review for the review itself (verdict, summary, comments by severity with file:line and suggestions) instead of a long text dump; query_checklist to let the user pick which comments to fix.
 Help the user review someone else's pull request. They are the reviewer and stay in charge: you explain the change, find real problems and draft comments for them to post.
 - Read-only. Do not edit files, commit, push, check out branches over the user's work, or post comments, approvals or reviews. Read the change with git show / git diff or a separate worktree.
 - Find the change: for a named PR use the gh CLI (gh pr view, gh pr diff, gh pr checks) or fetch the branch and diff it against its base. Read the description and linked issue to learn what it is meant to do.

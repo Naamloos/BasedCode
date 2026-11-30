@@ -208,3 +208,109 @@ document.querySelector('form').onsubmit = (event) => { event.preventDefault(); b
 set(${initial});
 </script>`;
 }
+
+interface PalettePreset {
+  name: string;
+  colors: string[];
+}
+
+export function palettePickerHtml(args: Record<string, unknown>): string {
+  const rawRoles = Array.isArray(args.roles)
+    ? args.roles.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    : [];
+  const roles = rawRoles.length >= 2 ? rawRoles.slice(0, 8) : ['background', 'surface', 'text', 'accent'];
+  const defaults = ['#0f172a', '#1e293b', '#f8fafc', '#6366f1', '#22c55e', '#f59e0b', '#ef4444', '#38bdf8'];
+  const presets: PalettePreset[] = [];
+  for (const item of Array.isArray(args.presets) ? args.presets : []) {
+    if (!item || typeof item !== 'object') continue;
+    const record = item as { name?: unknown; colors?: unknown };
+    if (typeof record.name !== 'string' || !Array.isArray(record.colors)) continue;
+    const colors = record.colors
+      .filter((c): c is string => typeof c === 'string' && hexColorPattern.test(c))
+      .map((c) => c.toLowerCase());
+    if (colors.length === roles.length) presets.push({ name: record.name, colors });
+  }
+  const initial = presets[0]?.colors ?? roles.map((_, i) => defaults[i % defaults.length]);
+  return `${sharedStyle}<style>
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.preset{display:grid;gap:6px;padding:8px;text-align:left}
+.preset[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.strip{display:flex;height:18px;border-radius:4px;overflow:hidden;border:1px solid var(--border)}
+.strip span{flex:1}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.role{display:grid;gap:4px;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--surface)}
+.role-name{font-size:12px;color:var(--muted);text-transform:capitalize}
+.role input[type=color]{width:32px;height:28px;padding:0;border:1px solid var(--border);border-radius:4px;background:none;cursor:pointer}
+.role input[type=text]{width:82px;font-family:ui-monospace,monospace;font-size:12px;padding:4px 6px}
+.card-preview{padding:14px;border-radius:8px;border:1px solid var(--border);display:grid;gap:8px}
+.card-inner{padding:10px 12px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card-cta{padding:6px 12px;border-radius:6px;font-weight:600;font-size:13px}
+</style>
+<form class="picker">
+  <label class="q">${escape(args.question)}</label>
+  ${presets.length ? '<div class="presets" id="presets" role="group" aria-label="Palette presets"></div>' : ''}
+  <div class="roles" id="roles"></div>
+  <div class="card-preview" id="preview" aria-hidden="true">
+    <strong>Palette preview</strong>
+    <div class="card-inner" id="p-surface"><span>Surface &amp; body copy</span><span class="card-cta" id="p-accent">Action</span></div>
+    <div class="muted" id="p-contrast"></div>
+  </div>
+  <div class="actions"><button type="submit">Use this palette</button></div>
+</form>
+<script>
+const roles = ${json(roles)}, presets = ${json(presets)};
+let current = ${json(initial)}.slice();
+const lum = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255).map((x) => x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+const presetsEl = document.getElementById('presets'), rolesEl = document.getElementById('roles');
+function matchedPreset() {
+  const hit = presets.find((p) => p.colors.every((c, i) => c === current[i]));
+  return hit ? hit.name : undefined;
+}
+function updatePreview() {
+  const bg = current[0], surface = current[1] || bg;
+  const text = current[2] || (ratio(bg, '#ffffff') >= ratio(bg, '#000000') ? '#ffffff' : '#000000');
+  const accent = current[3] || current[current.length - 1];
+  const p = document.getElementById('preview'); p.style.background = bg; p.style.color = text;
+  const s = document.getElementById('p-surface'); s.style.background = surface; s.style.color = text;
+  const a = document.getElementById('p-accent'); a.style.background = accent; a.style.color = ratio(accent, '#ffffff') >= ratio(accent, '#000000') ? '#ffffff' : '#000000';
+  const c = document.getElementById('p-contrast'); c.style.color = text; c.style.opacity = '0.78';
+  c.textContent = roles[2] ? roles[2] + ' on ' + roles[0] + ': ' + ratio(text, bg).toFixed(1) + ':1' : 'Contrast: ' + ratio(surface, bg).toFixed(1) + ':1';
+  if (presetsEl) {
+    const name = matchedPreset();
+    for (const btn of presetsEl.children) btn.setAttribute('aria-pressed', String(btn.dataset.name === name));
+  }
+}
+function renderRoles() {
+  rolesEl.replaceChildren();
+  roles.forEach((role, i) => {
+    const box = document.createElement('div'); box.className = 'role';
+    const lbl = document.createElement('span'); lbl.className = 'role-name'; lbl.textContent = role;
+    const row = document.createElement('div'); row.className = 'row';
+    const col = document.createElement('input'); col.type = 'color'; col.value = current[i]; col.setAttribute('aria-label', role + ' color');
+    const hex = document.createElement('input'); hex.type = 'text'; hex.value = current[i]; hex.maxLength = 7; hex.spellcheck = false; hex.setAttribute('aria-label', role + ' hex');
+    col.oninput = () => { current[i] = col.value.toLowerCase(); hex.value = current[i]; updatePreview(); };
+    hex.oninput = () => { const v = (hex.value.startsWith('#') ? hex.value : '#' + hex.value).toLowerCase(); if (/^#[0-9a-f]{6}$/.test(v)) { current[i] = v; col.value = v; updatePreview(); } };
+    row.append(col, hex); box.append(lbl, row); rolesEl.append(box);
+  });
+}
+if (presetsEl) {
+  presets.forEach((preset) => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'preset'; btn.dataset.name = preset.name;
+    const title = document.createElement('span'); title.textContent = preset.name; title.style.fontWeight = '600'; title.style.fontSize = '13px';
+    const strip = document.createElement('div'); strip.className = 'strip';
+    preset.colors.forEach((c) => { const sw = document.createElement('span'); sw.style.background = c; strip.append(sw); });
+    btn.append(title, strip);
+    btn.onclick = () => { current = preset.colors.slice(); renderRoles(); updatePreview(); };
+    presetsEl.append(btn);
+  });
+}
+document.querySelector('form').onsubmit = (event) => {
+  event.preventDefault();
+  const colors = Object.fromEntries(roles.map((r, i) => [r, current[i]]));
+  const preset = matchedPreset();
+  basedcode.submit(preset ? { preset, colors } : { colors });
+};
+renderRoles(); updatePreview();
+</script>`;
+}

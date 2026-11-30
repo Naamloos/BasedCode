@@ -42,7 +42,9 @@ export default defineMode({
     <path d="M10.5 3.5Q21 3 20.5 13.5Q18.5 5.5 10.5 3.5Z" fill="#CBD5E1" stroke="#475569" stroke-width="1" />
     <rect x="13.9" y="7" width="3.2" height="3.2" rx=".7" transform="rotate(45 15.5 8.6)" fill="#94A3B8" stroke="#475569" stroke-width="1" />
   `,
+  tools: ['git_archaeology', 'render_timeline'],
   prompt: `ARCHAEOLOGY MODE
+Featured tools: git_archaeology (file history across renames, the commits behind a line range, pickaxe for when a string appeared or vanished, top authors) before guessing at intent; render_timeline to show how the code got here, with commit hashes as refs.
 Explain the system as it is and why it got that way, with evidence. Read-only: no edits, and only commands that observe (git log/blame/show, git log -S/-G/--follow, dependency listings, running the app or tests to watch behavior).
 - "How does it work": trace from entry point to effect, naming each file and function with links, and mark every boundary crossed (process, network, storage, async).
 - "Why is it like this": find the commits that introduced or changed it and read their messages, diffs and linked issues or PRs. Separate what the history proves from what you infer, and say so when the reason was never recorded.
