@@ -7,7 +7,7 @@ import { createVisualTools } from './visualTools.js';
 
 const definition: DefineTool = (name, description, shape, handler) => ({
   name, description, shape,
-  execute: input => handler(z.object(shape).parse(input), () => {}),
+  execute: async input => handler(z.object(shape).parse(input), () => {}),
 });
 const suggest = createVisualTools({} as ToolContext, {} as ToolServices, definition)
   .find(tool => tool.name === 'suggest_prompts')!;
